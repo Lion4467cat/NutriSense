@@ -31,6 +31,7 @@ export default function MealRegionFigure({
   className?: string;
 }) {
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+  const [showRegions, setShowRegions] = useState(true);
   const boxes = !demo && dimensions.width > 0 && dimensions.height > 0
     ? validBoxes(items, dimensions.width, dimensions.height)
     : [];
@@ -46,7 +47,7 @@ export default function MealRegionFigure({
             height: event.currentTarget.naturalHeight,
           })}
         />
-        {boxes.length > 0 && (
+        {boxes.length > 0 && showRegions && (
           <>
             <svg
               className="meal-region-svg"
@@ -68,22 +69,38 @@ export default function MealRegionFigure({
               ))}
             </svg>
             <ol className="meal-region-markers" aria-hidden="true">
-              {boxes.map((box) => (
-                <li
-                  key={box.index}
-                  style={{ left: `${(box.x / dimensions.width) * 100}%`, top: `${(box.y / dimensions.height) * 100}%` }}
-                >
-                  {box.index + 1}
-                </li>
-              ))}
+              {boxes.map((box) => {
+                const item = items[box.index];
+                const label = item?.dish?.display_name || item?.classification?.dish;
+                const title = label ? `#${box.index + 1}: ${label}` : `Region #${box.index + 1}`;
+                return (
+                  <li
+                    key={box.index}
+                    title={title}
+                    style={{ left: `${(box.x / dimensions.width) * 100}%`, top: `${(box.y / dimensions.height) * 100}%` }}
+                  >
+                    {box.index + 1}
+                  </li>
+                );
+              })}
             </ol>
           </>
         )}
       </div>
       <figcaption>
-        {boxes.length > 0
-          ? "Returned region bounds · rectangles do not represent pixel masks"
-          : "Captured meal"}
+        {boxes.length > 0 ? (
+          <>
+            <span>Returned region bounds · rectangles do not represent pixel masks</span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowRegions((prev) => !prev)}
+              aria-pressed={showRegions}
+            >
+              {showRegions ? "Hide regions" : "Show regions"}
+            </button>
+          </>
+        ) : "Captured meal"}
       </figcaption>
     </figure>
   );

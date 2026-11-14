@@ -167,7 +167,7 @@ body { background: var(--bg); }
 .meal-region-box { fill: rgb(63 104 75 / 10%); stroke: #d0efb5; stroke-width: 4; vector-effect: non-scaling-stroke; }
 .meal-region-markers { margin: 0; padding: 0; list-style: none; }
 .meal-region-markers li { position: absolute; display: grid; place-items: center; width: 27px; height: 27px; transform: translate(-35%, -35%); border: 2px solid white; border-radius: 50%; background: var(--accent); color: white; box-shadow: 0 2px 8px rgb(0 0 0 / 25%); font-size: 12px; font-weight: 700; }
-.meal-region-figure figcaption { margin-top: 9px; color: var(--text-3); font-size: 11px; line-height: 1.45; }
+.meal-region-figure figcaption { margin-top: 9px; color: var(--text-3); font-size: 11px; line-height: 1.45; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .result-summary { display: flex; flex-direction: column; justify-content: center; min-width: 0; overflow: hidden; }
 .result-summary .summary-grid { margin-top: 18px; }
 .summary-card { padding: 15px 13px; min-width: 0; overflow: hidden; }

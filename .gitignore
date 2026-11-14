@@ -55,3 +55,14 @@ data/ingredient_head_lio_*.pt
 
 # Large experimental training checkpoints (>100MB; keep local)
 experiments/**/*.pt
+
+# Local scratch scripts, temporary paper/report renders, and Graphify cache
+scratch/
+graphify-out/
+.graphify*
+paper/page*.png
+paper/pages_*.png
+paper/check_*.png
+paper/final_page_*.png
+report/extracted_media/
+report/Guidelines_Dont_change_the_format, only edit it/

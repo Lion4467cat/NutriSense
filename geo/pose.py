@@ -44,7 +44,17 @@ def pose_from_marker(corners_px, marker_mm, K):
         [ h, -h, 0.0],
         [-h, -h, 0.0],
     ], dtype=np.float64)
-    img = np.asarray(corners_px, dtype=np.float64).reshape(4, 2)
+    raw = np.asarray(corners_px, dtype=np.float64)
+    if raw.size != 8 or not np.all(np.isfinite(raw)):
+        raise ValueError("corners_px must contain 4 finite 2D points")
+    img = raw.reshape(4, 2)
+
+    # Shoelace signed area rejects collapsed or collinear marker quads before solvePnP.
+    x = img[:, 0]
+    y = img[:, 1]
+    area = 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))))
+    if area < 1.0:
+        raise ValueError("Degenerate marker corners: area too small")
 
     flags = getattr(cv2, "SOLVEPNP_IPPE_SQUARE", None)
     if flags is None:
@@ -52,6 +62,22 @@ def pose_from_marker(corners_px, marker_mm, K):
     ok, rvec, tvec = cv2.solvePnP(obj, img, K, None, flags=flags)
     if not ok:
         raise ValueError("solvePnP failed on marker corners")
+
+    proj, _ = cv2.projectPoints(obj, rvec, tvec, K, None)
+    reproj_err_px = float(
+        np.mean(np.linalg.norm(proj.reshape(4, 2) - img, axis=1))
+    )
+    if 0.5 < reproj_err_px <= 3.0 and hasattr(cv2, "solvePnPRefineLM"):
+        try:
+            rvec_ref, tvec_ref = cv2.solvePnPRefineLM(obj, img, K, None, rvec, tvec)
+            proj_ref, _ = cv2.projectPoints(obj, rvec_ref, tvec_ref, K, None)
+            err_ref = float(
+                np.mean(np.linalg.norm(proj_ref.reshape(4, 2) - img, axis=1))
+            )
+            if np.isfinite(err_ref) and err_ref < reproj_err_px:
+                rvec, tvec, reproj_err_px = rvec_ref, tvec_ref, err_ref
+        except cv2.error:
+            pass
 
     R, _ = cv2.Rodrigues(rvec)
     normal = R[:, 2]
@@ -61,10 +87,6 @@ def pose_from_marker(corners_px, marker_mm, K):
         tilt_deg = 180.0 - tilt_deg
     tvec = tvec.reshape(3)
     distance_cm = float(np.linalg.norm(tvec)) / 10.0
-    proj, _ = cv2.projectPoints(obj, rvec, tvec, K, None)
-    reproj_err_px = float(
-        np.mean(np.linalg.norm(proj.reshape(4, 2) - img, axis=1))
-    )
     return {
         "rvec": rvec,
         "tvec": tvec,

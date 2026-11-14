@@ -6,7 +6,7 @@
 [![React](https://img.shields.io/badge/Frontend-React%2019%20%C2%B7%20TypeScript%20%C2%B7%20Vite-61DAFB.svg)](https://react.dev)
 [![CUDA](https://img.shields.io/badge/PyTorch-2.13%20%C2%B7%20CUDA%2013.0-EE4C2C.svg)](https://pytorch.org)
 [![Foundation Models](https://img.shields.io/badge/Models-SAM%202.1%20%C2%B7%20SigLIP2%20%C2%B7%20MoGe--2%20%C2%B7%20DINOv2-FF6F00.svg)](https://huggingface.co)
-[![Tests](https://img.shields.io/badge/Tests-385%20Python%20%C2%B7%20115%20Vitest%20Passing-brightgreen.svg)](#2-system-verification--testing)
+[![Tests](https://img.shields.io/badge/Tests-395%20Python%20%C2%B7%20116%20Vitest%20Passing-brightgreen.svg)](#2-system-verification--testing)
 [![License](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
 
 ---
@@ -42,7 +42,7 @@ NutriSense solves this with **non-intrusive 3D optical AI**:
   - **School Mode:** Audits meals against statutory PM POSHAN standards (Energy and Protein minimums for Primary Classes 1–5 and Upper Primary 6–8) with auditable **PASS / BORDERLINE / FAIL** verdicts.
   - **General Mode:** Personal dietary tracking calculating per-meal contributions toward **WHO/FAO daily nutritional targets** based on age, sex, and activity level.
 - 💬 **Integrated AI Meal Coach:** Optional conversational dietary assistant powered by local Ollama LLMs to provide actionable advice.
-- 🎨 **High-Performance React 18 UI:** Features 8 bespoke themes (including OLED Teal, Rosé Dawn, Dracula, Nord, and Dark Indigo) with fluid CSS micro-interactions and zero heavy chart runtimes.
+- 🎨 **High-Performance React 19 UI:** Features 8 bespoke themes (including OLED Teal, Rosé Dawn, Dracula, Nord, and Dark Indigo) with fluid CSS micro-interactions and zero heavy chart runtimes.
 
 ---
 
@@ -219,7 +219,7 @@ uv sync --frozen
 
 ### 2. System Verification & Testing
 
-NutriSense includes strict locked-manifest verification and comprehensive quality gates (470+ automated tests across backend and frontend):
+NutriSense includes strict locked-manifest verification and comprehensive quality gates (511 automated tests across backend and frontend):
 
 ```bash
 # 1. Verify locked evaluation manifests (must report 502 ok, 0 failed)
@@ -231,10 +231,10 @@ NutriSense includes strict locked-manifest verification and comprehensive qualit
 # 3. Run static type analysis gate (pyright baseline check)
 ./.venv/bin/python -m tools.pyright_gate
 
-# 4. Run the Python unit & regression test suite (381 tests)
+# 4. Run the Python unit & regression test suite (395 tests)
 ./.venv/bin/pytest -o cache_dir=/tmp/.pytest_cache -q
 
-# 5. Run the frontend typecheck and Vitest suite (115 tests)
+# 5. Run the frontend typecheck and Vitest suite (116 tests)
 cd frontend
 npx tsc --noEmit
 npm test
@@ -336,6 +336,8 @@ While NutriSense eliminates software mask explosions and table rim truncation, o
 ## 🎓 Viva & Demonstration Resources
 
 For project evaluators, committee members, and viva examiners:
+- 🏛️ **Complete End-to-End Architecture Guide:** [`docs/NutriSense_Complete_Architecture_Guide.md`](docs/NutriSense_Complete_Architecture_Guide.md) — deep dive into the 8-stage 3D metrology pipeline, failure modes, and Monte Carlo engine.
+- 🍛 **41 Food Classes & Scope Reference:** [`docs/FOOD_CLASSES_AND_SCOPE_REFERENCE.md`](docs/FOOD_CLASSES_AND_SCOPE_REFERENCE.md) — complete taxonomy, density priors, and PM POSHAN / WHO scope mapping.
 - 📖 **Complete Defense & Viva Guide:** [`docs/demo-and-viva-guide.md`](docs/demo-and-viva-guide.md) — includes step-by-step demonstration instructions, recommended test meal captures, and model answers for 10 core examination questions.
 - 📊 **Detailed Model Benchmarks & Telemetry:** [`docs/model-metrics.md`](docs/model-metrics.md)
 - 📝 **Architectural Decision Ledger:** [`docs/ledger/`](docs/ledger/)

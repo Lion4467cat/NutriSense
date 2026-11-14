@@ -25,8 +25,7 @@ export default function MealCoach({
   const [chatError, setChatError] = useState<string | null>(null);
   const history = record.chatMessages ?? [];
 
-  const send = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const submitQuestion = async () => {
     const question = message.trim();
     if (!question || sending || question.length > 1200) return;
     setSending(true);
@@ -53,6 +52,11 @@ export default function MealCoach({
     } finally {
       setSending(false);
     }
+  };
+
+  const send = async (event: React.FormEvent) => {
+    event.preventDefault();
+    await submitQuestion();
   };
 
   return (
@@ -138,6 +142,12 @@ export default function MealCoach({
                 id={`meal-chat-${record.id}`}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    void submitQuestion();
+                  }
+                }}
                 maxLength={1200}
                 rows={2}
                 placeholder="Ask about a suggestion or a possible swap…"
@@ -146,7 +156,7 @@ export default function MealCoach({
                 {sending ? "Thinking…" : "Send"}
               </button>
             </form>
-            <small>Conversation is saved with this analysis in this browser.</small>
+            <small>Conversation is saved with this analysis in this browser. · {message.length}/1200</small>
           </div>
         )}
       </div>

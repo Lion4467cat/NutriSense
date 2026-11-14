@@ -27,6 +27,16 @@ DEFAULT_NORMALIZED_SCALE_224 = 0.196  # cm/px at 224px reference frame
 DEFAULT_DEPTH_SCALE = 0.1152          # metric MoGe-2 calibration factor
 
 
+def _safe_exp(log_val: float, default: float) -> tuple[float, bool]:
+    """Compute exp(log_val) safely, flagging non-finite or overflowing logits."""
+    if not math.isfinite(log_val):
+        return default, True
+    try:
+        return math.exp(log_val), False
+    except OverflowError:
+        return (math.inf if log_val > 0 else 0.0), True
+
+
 class ImplicitScaleHead(nn.Module):
     """Auxiliary neural scale and mass regression head over frozen DINOv2-S."""
 
@@ -145,22 +155,42 @@ class ImplicitScaleHead(nn.Module):
         log_dscale = float(scale_pred[0, 1].item())
         log_mass = float(mass_pred[0, 0].item())
 
+        fallback_prior = bool(getattr(self, "meta", {}).get("fallback_prior"))
+
         # Scale factor at 224px reference frame
-        s224 = math.exp(log_s224) if math.isfinite(log_s224) else DEFAULT_NORMALIZED_SCALE_224
-        # Clamp to realistic physical bounds: 0.10 to 0.35 cm/px at 224px
-        s224 = max(0.08, min(0.40, s224))
+        raw_s224, bad_s224 = _safe_exp(log_s224, DEFAULT_NORMALIZED_SCALE_224)
+        # Clamp to realistic physical bounds: 0.08 to 0.40 cm/px at 224px
+        s224 = max(0.08, min(0.40, raw_s224))
 
         # Project to native pixel scale
         cm_per_px = s224 * (224.0 / max_dim)
-        depth_scale = math.exp(log_dscale) if math.isfinite(log_dscale) else DEFAULT_DEPTH_SCALE
-        depth_scale = max(0.05, min(0.30, depth_scale))
+        raw_depth_scale, bad_dscale = _safe_exp(log_dscale, DEFAULT_DEPTH_SCALE)
+        depth_scale = max(0.05, min(0.30, raw_depth_scale))
 
-        mass_g = math.exp(log_mass) if math.isfinite(log_mass) else 300.0
-        mass_g = max(50.0, min(1200.0, mass_g))
+        raw_mass_g, bad_mass = _safe_exp(log_mass, 300.0)
+        mass_g = max(50.0, min(1200.0, raw_mass_g))
 
-        # Conservative 90% confidence bounds (±15% scale interval)
-        cm_lo = cm_per_px * 0.85
-        cm_hi = cm_per_px * 1.15
+        clamped = bool(
+            bad_s224
+            or bad_dscale
+            or bad_mass
+            or s224 != raw_s224
+            or depth_scale != raw_depth_scale
+            or mass_g != raw_mass_g
+        )
+        if fallback_prior:
+            half_width = 0.30
+            confidence = 0.55
+        elif clamped:
+            half_width = 0.25
+            confidence = 0.68
+        else:
+            # LODO-CV calibrated nominal uncertainty (scale_sigma_implicit_vision = 0.1781)
+            half_width = 0.1781
+            confidence = 0.82
+
+        cm_lo = cm_per_px * (1.0 - half_width)
+        cm_hi = cm_per_px * (1.0 + half_width)
 
         return {
             "method": "implicit_scale",
@@ -168,5 +198,6 @@ class ImplicitScaleHead(nn.Module):
             "cm_per_px_interval": (cm_lo, cm_hi),
             "depth_scale_factor": depth_scale,
             "estimated_mass_g": mass_g,
-            "confidence": 0.82,
+            "confidence": confidence,
+            "clamped": clamped,
         }

@@ -182,11 +182,31 @@ async def _complete(messages: list[dict[str, str]], *,
     raise MealCoachUnavailable(last_error)
 
 
+def _extract_json_object(raw: str) -> str:
+    """Strip optional Markdown fences or surrounding prose around a JSON object."""
+    cleaned = raw.strip()
+    if cleaned.startswith("```"):
+        lines = cleaned.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        cleaned = "\n".join(lines).strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end > start:
+        return cleaned[start : end + 1]
+    return cleaned
+
+
 def _parse_critique(raw: str) -> dict[str, Any]:
     try:
         data = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise MealCoachUnavailable("The model returned an invalid critique.") from exc
+    except json.JSONDecodeError:
+        try:
+            data = json.loads(_extract_json_object(raw))
+        except json.JSONDecodeError as exc:
+            raise MealCoachUnavailable("The model returned an invalid critique.") from exc
     if not isinstance(data, dict):
         raise MealCoachUnavailable("The model returned an invalid critique.")
     overview = data.get("overview")
