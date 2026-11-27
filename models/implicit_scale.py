@@ -67,10 +67,29 @@ class ImplicitScaleHead(nn.Module):
         self.meta: dict[str, Any] = {}
 
     def _build_encoder(self, pretrained: bool) -> None:
-        from transformers import AutoModel
-        self.encoder = AutoModel.from_pretrained(
-            DINOV2_ID, revision=DINOV2_REVISION if pretrained else None
-        )
+        from transformers import AutoConfig, AutoModel
+        if pretrained:
+            self.encoder = AutoModel.from_pretrained(
+                DINOV2_ID, revision=DINOV2_REVISION
+            )
+        else:
+            # Build architecture from local config cache without downloading weights.
+            try:
+                config = AutoConfig.from_pretrained(
+                    DINOV2_ID, revision=DINOV2_REVISION, local_files_only=True
+                )
+            except Exception:
+                # Fully offline or uncached: build a minimal DINOv2-Small config.
+                from transformers import ViTConfig
+                config = ViTConfig(
+                    hidden_size=self.in_features,
+                    num_hidden_layers=12,
+                    num_attention_heads=6,
+                    intermediate_size=1536,
+                    image_size=224,
+                    patch_size=14,
+                )
+            self.encoder = AutoModel.from_config(config)
         for p in self.encoder.parameters():
             p.requires_grad = False
 
